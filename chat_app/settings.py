@@ -97,17 +97,11 @@ CHANNEL_LAYERS = {
 
 DATABASES = {
     'default': {
-        'ENGINE': 'mssql',
-        'NAME': 'DB_Chat',
-        'USER': 'sa',
-        'PASSWORD': '111222333',
-        'HOST': 'DESKTOP-3VI1B1T\\SQLEXPRESS',  # e.g., 'localhost\\SQLEXPRESS'
-        'PORT': '',  # Default MSSQL port is 1433; leave blank if using named instance
-        'OPTIONS': {
-            'driver': 'ODBC Driver 17 for SQL Server',  # Or 18 depending on your version
-        },
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+
 
 
 # WSGI_APPLICATION = 'chat_app.wsgi.application'

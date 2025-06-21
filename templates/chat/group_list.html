@@ -1,14 +1,42 @@
-<a href="{% url 'chat_redirect' %}">Back to Chat</a>
-<a href="{% url 'create_group' %}">Create New Group</a>
-<ul>
-  {% for group in groups %}
-    <li>
-      {{ group.name }}
-      {% if request.user in group.members.all %}
-        - <a href="{% url 'group_chat' group.id %}">Enter Chat</a>
-      {% else %}
-        - <a href="{% url 'join_group' group.id %}">Join</a>
-      {% endif %}
-    </li>
-  {% endfor %}
-</ul>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Group Chat</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+  <div class="max-w-3xl mx-auto mt-10 p-6 bg-white rounded-2xl shadow-lg">
+    <h1 class="text-2xl font-bold text-center text-gray-800 mb-6">Group Chat</h1>
+
+    <div class="flex justify-between mb-6">
+      <a href="{% url 'chat_redirect' %}" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+        ← Back to Chat
+      </a>
+      <a href="{% url 'create_group' %}" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg">
+        + Create New Group
+      </a>
+    </div>
+
+    <ul class="space-y-4">
+      {% for group in groups %}
+        <li class="flex items-center justify-between bg-gray-50 px-4 py-3 rounded-xl shadow-sm hover:bg-gray-100">
+          <span class="text-lg text-gray-700 font-medium">{{ group.name }}</span>
+          
+          {% if request.user in group.members.all %}
+            <a href="{% url 'group_chat' group.id %}" class="text-blue-600 hover:text-blue-800 font-semibold">
+              Enter Chat →
+            </a>
+          {% else %}
+            <a href="{% url 'join_group' group.id %}" class="text-green-600 hover:text-green-800 font-semibold">
+              Join +
+            </a>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li class="text-center text-gray-500 italic">No groups available.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</body>
+</html>

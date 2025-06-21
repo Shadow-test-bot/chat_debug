@@ -1,90 +1,160 @@
-<h2>Group: {{ group.name }}</h2>
-<div id="chat-log" style="border:1px solid #ccc; padding:10px; height: 300px; overflow-y: scroll;">
-    {% for msg in messages %}
-        <p><strong>{{ msg.sender.username }}:</strong> {{ msg.content }}
-           {% if msg.attachment %}
-               <br>
-               {% if msg.attachment.url|slice:"-4:" in ".jpg.jpeg.png.gif" %}
-                   <img src="{{ msg.attachment.url }}" alt="attachment" style="max-width: 200px; max-height: 200px;">
-               {% else %}
-                   <a href="{{ msg.attachment.url }}" target="_blank">Download Attachment</a>
-               {% endif %}
-           {% endif %}
-       </p>
-    {% endfor %}
-</div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Group Chat - {{ group.name }}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="h-screen bg-gradient-to-br from-purple-500 via-purple-600 to-purple-700 text-white font-sans">
 
-<form id="chat-form">
-   <input type="text" id="chat-message-input" placeholder="Type a message..." />
-   <input type="file" id="chat-file-input" />
-   <button type="submit">Send</button>
-</form>
-<a href="{% url 'group_list' %}">← Back to groups</a>
+  <div class="flex h-full">
 
-<script>
+    <!-- Sidebar -->
+    <div class="w-72 bg-gradient-to-b from-purple-600 to-purple-800 p-4 overflow-y-auto">
+      <h2 class="text-xl font-bold mb-4">💬 Chats</h2>
+      <ul class="space-y-2">
+        {% for user in users %}
+        <li class="flex items-center bg-purple-500 hover:bg-purple-600 transition rounded-lg p-2 cursor-pointer">
+          <div class="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center font-bold text-white uppercase mr-3">
+            {{ user.username|first|upper }}
+          </div>
+          <div>
+            <div class="font-semibold">{{ user.username }}</div>
+            <div class="text-xs text-purple-200">Start a conversation</div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      <div class="mt-6 border-t border-purple-400 pt-4 text-sm text-purple-300">
+        <div class="mb-2">👤 {{ request.user.username }}</div>
+        <a href="{% url 'group_list' %}" class="block hover:text-white">Group Chats</a>
+        <a href="{% url 'logout' %}" class="block mt-1 text-red-300 hover:text-red-500">Sign out</a>
+      </div>
+    </div>
+
+    <!-- Chat Panel -->
+    <div class="flex-1 flex flex-col p-6">
+      <!-- Chat Header -->
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center">
+          <div class="w-10 h-10 rounded-full bg-cyan-500 flex items-center justify-center font-bold text-white uppercase mr-3">
+            {{ group.name|first|upper }}
+          </div>
+          <div class="font-semibold text-lg">{{ group.name }}</div>
+        </div>
+        <input type="text" placeholder="Search messages..." class="rounded-full bg-purple-400 text-white placeholder-white px-4 py-1 text-sm w-60 focus:outline-none" />
+      </div>
+
+      <!-- Chat Log -->
+      <div id="chat-log" class="flex-1 bg-purple-300/10 rounded-xl p-4 overflow-y-scroll space-y-3 border border-purple-400">
+        {% for msg in messages %}
+        <div class="flex {% if msg.sender == request.user %}justify-end{% else %}justify-start{% endif %}">
+          <div class="max-w-xs p-3 rounded-xl shadow-md text-sm text-white mb-2
+                      {% if msg.sender == request.user %}bg-blue-500{% else %}bg-purple-600{% endif %}">
+            <p class="font-semibold mb-1">{{ msg.sender.username }}</p>
+            <p>{{ msg.content }}</p>
+
+            {% if msg.attachment %}
+              <div class="mt-2">
+                {% if msg.attachment.url|slice:"-4:" in ".jpg.jpeg.png.gif" %}
+                  <img src="{{ msg.attachment.url }}" class="rounded-md max-w-full max-h-48" />
+                {% else %}
+                  <a href="{{ msg.attachment.url }}" class="text-blue-200 underline" target="_blank">Download Attachment</a>
+                {% endif %}
+              </div>
+            {% endif %}
+            <div class="text-xs text-purple-200 mt-1 text-right">{{ msg.timestamp|date:"H:i" }}</div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="italic text-purple-200">No messages yet. Start the conversation!</div>
+        {% endfor %}
+      </div>
+
+      <!-- Chat Input -->
+      <form id="chat-form" class="mt-4 flex items-center bg-purple-400/40 rounded-full px-4 py-2">
+        <input id="chat-message-input" type="text" placeholder="Type your message..."
+               class="flex-1 bg-transparent text-white placeholder-white px-3 py-1 focus:outline-none" />
+        <label for="chat-file-input" class="cursor-pointer bg-orange-400 hover:bg-orange-500 p-2 rounded-full mx-2">
+          📎
+        </label>
+        <input id="chat-file-input" type="file" class="hidden" />
+        <button type="submit" class="bg-pink-500 hover:bg-pink-600 p-2 rounded-full">
+          📤
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- WebSocket Script -->
+  <script>
     const groupId = {{ group.id }};
     const chatLog = document.getElementById('chat-log');
     const chatForm = document.getElementById('chat-form');
     const chatMessageInput = document.getElementById('chat-message-input');
 
     const chatSocket = new WebSocket(
-        'ws://'
-        + window.location.host
-        + '/ws/group_chat/'
-        + groupId
-        + '/'
+      'ws://' + window.location.host + '/ws/group_chat/' + groupId + '/'
     );
 
-    chatSocket.onmessage = function(e) {
-       const data = JSON.parse(e.data);
-       let messageHtml = '<p><strong>' + data.sender + ':</strong> ';
-       if (data.message) {
-           messageHtml += data.message;
-       }
-       if (data.attachment) {
-           const extension = data.attachment.split('.').pop().toLowerCase();
-           if (['jpg', 'jpeg', 'png', 'gif'].includes(extension)) {
-               messageHtml += '<br><img src="' + data.attachment + '" alt="attachment" style="max-width: 200px; max-height: 200px;">';
-           } else {
-               messageHtml += '<br><a href="' + data.attachment + '" target="_blank">Download Attachment</a>';
-           }
-       }
-       messageHtml += '</p>';
-       chatLog.innerHTML += messageHtml;
-       chatLog.scrollTop = chatLog.scrollHeight;
-   };
+    chatSocket.onmessage = function (e) {
+      const data = JSON.parse(e.data);
+      const isOwnMessage = data.sender === "{{ request.user.username }}";
 
-    chatSocket.onclose = function(e) {
-        console.error('Chat socket closed unexpectedly');
+      const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      let html = `<div class="flex ${isOwnMessage ? 'justify-end' : 'justify-start'}">`;
+      html += `<div class="max-w-xs p-3 rounded-xl shadow-md text-sm mb-2 text-white ${isOwnMessage ? 'bg-blue-500' : 'bg-purple-600'}">`;
+      html += `<p class="font-semibold mb-1">${data.sender}</p>`;
+      if (data.message) html += `<p>${data.message}</p>`;
+      if (data.attachment) {
+        const ext = data.attachment.split('.').pop().toLowerCase();
+        if (['jpg', 'jpeg', 'png', 'gif'].includes(ext)) {
+          html += `<div class="mt-2"><img src="${data.attachment}" class="rounded-md max-w-full max-h-48" /></div>`;
+        } else {
+          html += `<div class="mt-2"><a href="${data.attachment}" class="text-blue-200 underline" target="_blank">Download Attachment</a></div>`;
+        }
+      }
+      html += `<div class="text-xs text-purple-200 mt-1 text-right">${timeNow}</div>`;
+      html += `</div></div>`;
+
+      chatLog.innerHTML += html;
+      chatLog.scrollTop = chatLog.scrollHeight;
     };
 
-    chatForm.addEventListener('submit', function(e) {
-       e.preventDefault();
-       const message = chatMessageInput.value;
-       const fileInput = document.getElementById('chat-file-input');
-       const file = fileInput.files[0];
+    chatSocket.onclose = function () {
+      console.error('Chat socket closed unexpectedly');
+    };
 
-       const payload = {
-           'message': message,
-           'attachment': null
-       };
+    chatForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const message = chatMessageInput.value;
+      const fileInput = document.getElementById('chat-file-input');
+      const file = fileInput.files[0];
 
-       if (file) {
-           const reader = new FileReader();
-           reader.onload = function(event) {
-               const fileData = event.target.result.split(',')[1];
-               payload.attachment = {
-                   'name': file.name,
-                   'data': fileData
-               };
-               chatSocket.send(JSON.stringify(payload));
-           };
-           reader.readAsDataURL(file);
-       } else {
-           chatSocket.send(JSON.stringify(payload));
-       }
+      const payload = {
+        message: message,
+        attachment: null
+      };
 
-       chatMessageInput.value = '';
-       fileInput.value = '';
-   });
-</script>
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function (event) {
+          const fileData = event.target.result.split(',')[1];
+          payload.attachment = {
+            name: file.name,
+            data: fileData
+          };
+          chatSocket.send(JSON.stringify(payload));
+        };
+        reader.readAsDataURL(file);
+      } else {
+        chatSocket.send(JSON.stringify(payload));
+      }
+
+      chatMessageInput.value = '';
+      fileInput.value = '';
+    });
+  </script>
+</body>
+</html>

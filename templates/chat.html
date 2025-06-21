@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ room_name }}</title>
+    <link
+      rel="stylesheet"
+      href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.1/css/all.min.css"
+    />
+    <!-- jQuery and Bootstrap JS -->
+    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+  </head>
+  <body style="height: 100vh; display: flex; flex-direction: column; background: linear-gradient(135deg, #8B7CF8 0%, #A855F7 50%, #C084FC 100%); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+    <style>
+      :root {
+        --primary-bg: linear-gradient(135deg, #8B7CF8 0%, #A855F7 100%);
+        --secondary-bg: linear-gradient(135deg, #8B7CF8 0%, #A855F7 25%, #C084FC 50%, #DDD6FE 75%, #8B7CF8 100%);
+        --tertiary-bg: linear-gradient(135deg, #C4B5FD 0%, #DDD6FE 100%);
+        --accent-color: #8B7CF8;
+        --accent-hover: #7C3AED;
+        --text-primary: #ffffff;
+        --text-secondary: #F3F4F6;
+        --text-muted: #E5E7EB;
+        --border-color: rgba(255, 255, 255, 0.15);
+        --success-color: #10B981;
+        --danger-color: #EF4444;
+        --message-sent: linear-gradient(135deg, #8B7CF8 0%, #A855F7 100%);
+        --message-received: linear-gradient(135deg, #C084FC 0%, #DDD6FE 100%);
+        --chat-bg: linear-gradient(135deg, #8B7CF8 0%, #A855F7 30%, #C084FC 60%, #DDD6FE 100%);
+        --sidebar-bg: linear-gradient(135deg, #7C3AED 0%, #8B7CF8 50%, #A855F7 100%);
+        --button-gradient: linear-gradient(135deg, #C084FC 0%, #DDD6FE 50%, #F3E8FF 100%);
+        --purple-gradient: linear-gradient(135deg, #C4B5FD 0%, #DDD6FE 100%);
+        --orange-gradient: linear-gradient(135deg, #F59E0B 0%, #8B7CF8 100%);
+        --green-gradient: linear-gradient(135deg, #10B981 0%, #8B7CF8 100%);
+        --pink-gradient: linear-gradient(135deg, #EC4899 0%, #C084FC 100%);
+      }
+
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--tertiary-bg) var(--secondary-bg);
+      }
+
+      *::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      *::-webkit-scrollbar-track {
+        background: var(--secondary-bg);
+      }
+
+      *::-webkit-scrollbar-thumb {
+        background: var(--tertiary-bg);
+        border-radius: 3px;
+      }
+
+      *::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.3);
+      }
+
+      .chat-container {
+        flex: 1;
+        background: var(--chat-bg);
+      }
+
+      #chatbox {
+        background: rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(25px);
+        border-radius: 20px;
+        margin: 10px;
+        overflow-y: auto;
+        height: calc(100vh - 200px);
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-shadow: 0 8px 32px rgba(139, 124, 248, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .chat-message {
+        border-radius: 18px;
+        padding: 12px 16px;
+        max-width: 70%;
+        word-wrap: break-word;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        transition: all 0.2s ease;
+      }
+
+      .chat-message:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      }
+
+      .chat-message.sender {
+        background: var(--message-sent);
+        color: white;
+        align-self: flex-end;
+        border-bottom-right-radius: 6px;
+        box-shadow: 0 4px 15px rgba(139, 124, 248, 0.3);
+      }
+
+      .chat-message.receiver {
+        background: var(--message-received);
+        color: #4B5563;
+        align-self: flex-start;
+        border-bottom-left-radius: 6px;
+        box-shadow: 0 4px 15px rgba(192, 132, 252, 0.3);
+      }
+
+
+      .chat-input {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(25px);
+        border-top: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 20px 20px 0 0;
+        padding: 20px;
+        margin: 0 10px;
+      }
+
+      .chat-input input[type="text"] {
+        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: var(--text-primary);
+        border-radius: 25px;
+        padding: 12px 20px;
+        transition: all 0.3s ease;
+        backdrop-filter: blur(15px);
+      }
+
+      .chat-input input[type="text"]:focus {
+        background: rgba(255, 255, 255, 0.2);
+        border-color: var(--accent-color);
+        box-shadow: 0 0 0 3px rgba(139, 124, 248, 0.3);
+        outline: none;
+      }
+
+      .chat-input input[type="text"]::placeholder {
+        color: rgba(255, 255, 255, 0.7);
+      }
+
+      .chat-input button {
+        border-radius: 50%;
+        width: 48px;
+        height: 48px;
+        border: none;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .chat-input .btn-secondary {
+        background: var(--orange-gradient);
+        color: white;
+        margin-right: 8px;
+        box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+      }
+
+      .chat-input .btn-secondary:hover {
+        background: var(--green-gradient);
+        color: white;
+        transform: scale(1.05);
+        box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+      }
+
+      .chat-input .btn-primary {
+        background: var(--pink-gradient);
+        color: white;
+        box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3);
+      }
+
+      .chat-input .btn-primary:hover {
+        background: var(--purple-gradient);
+        transform: scale(1.05);
+        box-shadow: 0 6px 20px rgba(196, 181, 253, 0.4);
+      }
+
+      .sidebar {
+        background: var(--sidebar-bg);
+        border-right: 1px solid rgba(255, 255, 255, 0.15);
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        backdrop-filter: blur(25px);
+        box-shadow: 2px 0 20px rgba(124, 58, 237, 0.2);
+      }
+
+      .sidebar-header {
+        padding: 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(25px);
+      }
+
+      .sidebar-header h5 {
+        color: var(--text-primary);
+        font-weight: 600;
+        margin: 0;
+        font-size: 1.1rem;
+      }
+
+      .contacts-container {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0;
+      }
+
+      .contacts {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .contacts a {
+        background: transparent;
+        color: var(--text-primary);
+        border: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 16px 20px;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        position: relative;
+        backdrop-filter: blur(15px);
+      }
+
+      .contacts a:hover {
+        background: rgba(255, 255, 255, 0.12);
+        transform: translateX(4px);
+        box-shadow: 0 4px 20px rgba(255, 255, 255, 0.08);
+        text-decoration: none;
+        color: var(--text-primary);
+      }
+
+      .contacts a.active {
+        background: var(--button-gradient);
+        border-left: 4px solid var(--accent-color);
+        box-shadow: 0 4px 20px rgba(196, 181, 253, 0.3);
+      }
+
+      .contacts a.active::before {
+        content: '';
+        position: absolute;
+        right: 0;
+        top: 0;
+        height: 100%;
+        width: 3px;
+        background: var(--pink-gradient);
+      }
+
+      .profile-icon {
+        width: 40px !important;
+        height: 40px !important;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+      }
+
+
+      .contacts a:hover .profile-icon {
+        border-color: var(--accent-color);
+        transform: scale(1.05);
+        box-shadow: 0 6px 20px rgba(139, 124, 248, 0.3);
+      }
+
+      .timestamp {
+        color: rgba(255, 255, 255, 0.6) !important;
+        font-size: 0.75rem;
+      }
+
+      .last-msg {
+        color: rgba(255, 255, 255, 0.8) !important;
+        font-size: 0.85rem;
+      }
+
+      .contacts a.active .timestamp,
+      .contacts a.active .last-msg {
+        color: rgba(75, 85, 99, 0.8) !important;
+      }
+
+      .logout {
+        padding: 20px;
+        background: rgba(255, 255, 255, 0.08);
+        border-top: 1px solid rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(25px);
+      }
+
+      .logout h5 {
+        color: var(--text-primary);
+        margin: 0 0 8px 0;
+        font-size: 0.95rem;
+        font-weight: 500;
+      }
+
+      .logout a {
+        color: var(--text-secondary);
+        text-decoration: none;
+        transition: color 0.3s ease;
+        font-size: 0.9rem;
+      }
+
+      .logout a:hover {
+        color: var(--danger-color);
+        text-decoration: none;
+      }
+
+      .chat-header {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(25px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 0 0 20px 20px;
+        padding: 16px 24px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 10px 0 0;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      }
+
+      .chat-header img {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 2px solid var(--accent-color);
+        box-shadow: 0 4px 15px rgba(139, 124, 248, 0.3);
+      }
+
+      .chat-header h3 {
+        color: var(--text-primary);
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin: 0;
+      }
+
+      .chat-header .form-control {
+        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: var(--text-primary);
+        border-radius: 20px;
+        padding: 8px 16px;
+        max-width: 250px;
+        backdrop-filter: blur(15px);
+      }
+
+      .chat-header .form-control:focus {
+        background: rgba(255, 255, 255, 0.2);
+        border-color: var(--accent-color);
+        box-shadow: 0 0 0 3px rgba(139, 124, 248, 0.3);
+        outline: none;
+      }
+
+      .chat-header .form-control::placeholder {
+        color: rgba(255, 255, 255, 0.6);
+      }
+
+      .no-messages {
+        color: rgba(255, 255, 255, 0.6);
+        text-align: center;
+        margin-top: 40px;
+        font-style: italic;
+      }
+
+      .online-indicator {
+        width: 8px;
+        height: 8px;
+        background: var(--success-color);
+        border-radius: 50%;
+        position: absolute;
+        bottom: 2px;
+        right: 2px;
+        border: 2px solid white;
+        box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
+        animation: pulse 2s infinite;
+      }
+
+      @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+      }
+
+      .message-attachment img {
+        border-radius: 12px;
+        transition: transform 0.3s ease;
+      }
+
+      .message-attachment img:hover {
+        transform: scale(1.02);
+      }
+
+      .message-attachment a {
+        color: inherit;
+        text-decoration: none;
+        padding: 8px 12px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        display: inline-block;
+        margin-bottom: 8px;
+        transition: background 0.3s ease;
+      }
+
+      .message-attachment a:hover {
+        background: rgba(255, 255, 255, 0.2);
+        text-decoration: none;
+        color: inherit;
+      }
+
+
+      @media (max-width: 768px) {
+        .col-3 {
+          position: fixed;
+          left: -100%;
+          width: 280px;
+          z-index: 1000;
+          transition: left 0.3s ease;
+        }
+        
+        .col-3.show {
+          left: 0;
+        }
+        
+        .col-9 {
+          width: 100%;
+        }
+      }
+    </style>
+
+    <div class="container-fluid h-100">
+      <div class="row h-100">
+        <!-- User List Sidebar -->
+        <div class="col-3 sidebar">
+          <div class="sidebar-header">
+            <h5><i class="fas fa-comments mr-2"></i>Chats</h5>
+          </div>
+          
+          <div class="contacts-container">
+            <div class="contacts">
+              {% for item in user_last_messages %}
+              <a
+                href="{% url 'chat' item.user.username %}"
+                class="{% if item.user.username == room_name %}active{% endif %}"
+                data-id="{{ room_name }}"
+              >
+                <div class="d-flex align-items-center">
+                  <div class="position-relative mr-3">
+                    {% if item.user.profile.profile_pic %}
+                      <img
+                        src="{{ item.user.profile.profile_pic.url }}"
+                        alt="{{ item.user.username }}'s Profile"
+                        class="profile-icon"
+                      />
+                    {% else %}
+                      <img
+                        src="https://ui-avatars.com/api/?name={{ item.user.username|urlencode }}&size=64&background=random&color=fff&bold=true"
+                        alt="{{ item.user.username }}'s Profile"
+                        class="profile-icon"
+                      />
+                    {% endif %}
+                    <div class="online-indicator"></div>
+                  </div>
+
+                  <div class="flex-grow-1 min-width-0">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <strong class="text-truncate">{{ item.user.username }}</strong>
+                      {% if item.last_message %}
+                      <small class="timestamp">
+                        {{ item.last_message.timestamp|date:"H:i" }}
+                      </small>
+                      {% endif %}
+                    </div>
+
+                    <div>
+                      {% if item.last_message %}
+                      <small class="d-block text-truncate last-msg" id="last-message">
+                        {% if item.last_message.sender == request.user %}You: {% endif %}
+                        {{ item.last_message.content|truncatewords:4 }}
+                      </small>
+                      {% else %}
+                      <small class="last-msg">Start a conversation</small>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              </a>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="logout">
+            <h5>
+              <i class="fas fa-user-circle mr-2"></i>
+              {{ request.user.username|title }}
+            </h5>
+            <div>
+              <a href="{% url 'group_list' %}">Group Chats</a>
+            </div>
+            <div>
+              <i class="fas fa-sign-out-alt mr-2" style="color: var(--danger-color)"></i>
+              <a href="{% url 'logout' %}">Sign out</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chat Area -->
+        <div class="col-9 d-flex flex-column chat" data-id="{{ room_name }}">
+          <!-- Chat Header -->
+          <div class="chat-header">
+            {% if other_user.profile.profile_pic %}
+                <img src="{{ other_user.profile.profile_pic.url }}" alt="Profile Picture" class="profile-icon">
+            {% else %}
+                <img src="https://ui-avatars.com/api/?name={{ room_name|urlencode }}&size=64&background=random&color=fff&bold=true" alt="Default Avatar" class="profile-icon">
+            {% endif %}
+            <h3>{{ room_name }}</h3>
+
+            <form method="GET" action="" class="ml-auto">
+              <input
+                type="text"
+                name="search"
+                id="searchInput"
+                class="form-control"
+                placeholder="Search messages..."
+                value="{{ search_query }}"
+              />
+            </form>
+          </div>
+
+
+          <!-- Chatbox -->
+          <div id="chatbox" class="chatbox flex-fill">
+            {% if chats %}
+              {% for message in chats %}
+              <div class="chat-message {% if message.sender == request.user %}sender{% else %}receiver{% endif %}">
+                {% if message.attachment %}
+                  <div class="message-attachment">
+                    {% if message.attachment.name|lower|slice:"-4:" == ".jpg" or message.attachment.name|lower|slice:"-5:" == ".jpeg" or message.attachment.name|lower|slice:"-4:" == ".png" or message.attachment.name|lower|slice:"-4:" == ".gif" or message.attachment.name|lower|slice:"-4:" == ".bmp" or message.attachment.name|lower|slice:"-5:" == ".webp" %}
+                      <img src="{{ message.attachment.url }}" alt="attachment" style="max-width:200px;max-height:200px;display:block;margin-bottom:8px;">
+                    {% else %}
+                      <a href="{{ message.attachment.url }}" target="_blank" download>
+                        <i class="fas fa-paperclip mr-2"></i>{{ message.attachment.name|default:"Download file" }}
+                      </a>
+                    {% endif %}
+                  </div>
+                {% endif %}
+                {% if message.content %}
+                  <div>{{ message.content }}</div>
+                {% endif %}
+              </div>
+              {% endfor %}
+            {% else %}
+              <p class="no-messages">No messages yet. Start the conversation!</p>
+            {% endif %}
+          </div>
+
+          <!-- Message Input -->
+          <div class="chat-input">
+            <form id="chat-form" enctype="multipart/form-data">
+              {% csrf_token %}
+              <div class="input-group">
+                <input
+                  type="text"
+                  id="my_input"
+                  name="content"
+                  class="form-control"
+                  placeholder="Type your message..."
+                />
+                <input
+                  type="file"
+                  id="attachment_input"
+                  name="attachment"
+                  style="display: none"
+                />
+                <div class="input-group-append">
+                  <button
+                    id="attach_button"
+                    class="btn btn-secondary"
+                    type="button"
+                    title="Attach file"
+                  >
+                    <i class="fas fa-paperclip"></i>
+                  </button>
+                  <button
+                    id="submit_button"
+                    class="btn btn-primary"
+                    type="submit"
+                    title="Send message"
+                  >
+                    <i class="fas fa-paper-plane"></i>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {{room_name|json_script:"room_slug"}}
+
+    <script>
+      const chatbox = document.querySelector("#chatbox");
+
+      function scrollToBottom() {
+        chatbox.scrollTop = chatbox.scrollHeight;
+      }
+
+      scrollToBottom();
+
+      const roomName = JSON.parse(
+        document.getElementById("room_slug").textContent
+      );
+      const chatSocket = new WebSocket(
+        "ws://" + window.location.host + "/ws/chat/{{ room_name }}/"
+      );
+
+      chatSocket.onopen = function (e) {
+        console.log("Connected to chat!");
+      };
+      
+      chatSocket.onclose = function (e) {
+        console.log("Disconnected from chat");
+      };
+
+      document.querySelector("#my_input").focus();
+      document.querySelector("#my_input").onkeyup = function (e) {
+        if (e.keyCode == 13) {
+          e.preventDefault();
+          document.querySelector("#submit_button").click();
+        }
+      };
+
+
+      document.querySelector("#submit_button").onclick = function (e) {
+        e.preventDefault();
+        const messageInput = document.querySelector("#my_input").value.trim();
+        const fileInput = document.querySelector("#attachment_input");
+        const file = fileInput.files[0];
+
+        const payload = {
+            'message': messageInput,
+            'attachment': null
+        };
+
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const fileData = event.target.result.split(',')[1];
+                payload.attachment = {
+                    'name': file.name,
+                    'data': fileData
+                };
+                chatSocket.send(JSON.stringify(payload));
+            };
+            reader.readAsDataURL(file);
+        } else {
+            if (messageInput) {
+                chatSocket.send(JSON.stringify(payload));
+            }
+        }
+        document.querySelector("#my_input").value = "";
+        fileInput.value = "";
+        const attachButton = document.getElementById("attach_button");
+        attachButton.innerHTML = '<i class="fas fa-paperclip"></i>';
+        attachButton.title = 'Attach file';
+      };
+
+      chatSocket.onmessage = function (e) {
+        const data = JSON.parse(e.data);
+        const chatbox = document.querySelector("#chatbox");
+        const noMessages = document.querySelector(".no-messages");
+        if (noMessages) {
+            noMessages.style.display = "none";
+        }
+
+        const div = document.createElement("div");
+        div.className = "chat-message " + (data.sender === "{{ request.user.username }}" ? "sender" : "receiver");
+
+        let contentHtml = "";
+        if (data.attachment) {
+            if (data.attachment.match(/\.(jpeg|jpg|gif|png|bmp|webp)$/i)) {
+                contentHtml += `<div class="message-attachment"><img src="${data.attachment}" alt="attachment" style="max-width:200px;max-height:200px;display:block;margin-bottom:8px;"></div>`;
+            } else {
+                contentHtml += `<div class="message-attachment"><a href="${data.attachment}" target="_blank" download><i class="fas fa-paperclip mr-2"></i>Download Attachment</a></div>`;
+            }
+        }
+        if (data.message) {
+            contentHtml += `<div>${data.message}</div>`;
+        }
+        div.innerHTML = contentHtml;
+        chatbox.appendChild(div);
+        scrollToBottom();
+
+        const lastMessage = document.querySelector(".active #last-message");
+        if (lastMessage) {
+            lastMessage.innerHTML = data.sender === "{{ request.user.username }}" ? "You: " + (data.message || 'Sent an attachment') : (data.message || 'Sent an attachment');
+            const timestamp = document.querySelector(".active .timestamp");
+            if (timestamp) {
+                const date = new Date();
+                timestamp.innerHTML = date.toTimeString().slice(0, 5);
+            }
+        }
+      };
+
+      document.getElementById("attach_button").onclick = function () {
+        document.getElementById("attachment_input").click();
+      };
+
+      document.getElementById("attachment_input").onchange = function (e) {
+        const file = e.target.files[0];
+        const attachButton = document.getElementById("attach_button");
+        
+        if (file) {
+          attachButton.innerHTML = '<i class="fas fa-paperclip" style="color: var(--success-color)"></i>';
+          attachButton.title = `${file.name} (${Math.round(file.size/1024)} KB)`;
+        } else {
+          attachButton.innerHTML = '<i class="fas fa-paperclip"></i>';
+          attachButton.title = 'Attach file';
+        }
+      };
+
+      document.getElementById("chat-form").onsubmit = function (e) {
+        e.preventDefault();
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>File Upload Test</title>
+    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+</head>
+<body>
+    <h2>File Upload Test</h2>
+    <form id="testForm" enctype="multipart/form-data">
+        <input type="hidden" name="csrfmiddlewaretoken" value="test">
+        <input type="text" name="content" value="Test message">
+        <input type="file" name="attachment" id="fileInput">
+        <button type="submit">Send</button>
+    </form>
+    
+    <div id="result"></div>
+
+    <script>
+        document.getElementById('testForm').onsubmit = function(e) {
+            e.preventDefault();
+            console.log("Form submitted");
+            
+            const formData = new FormData(this);
+            
+            // Test jQuery
+            if (typeof $ !== 'undefined') {
+                console.log("✅ jQuery is loaded");
+                $('#result').html('<p style="color: green;">jQuery working! File upload should work.</p>');
+            } else {
+                console.log("❌ jQuery not loaded");
+                document.getElementById('result').innerHTML = '<p style="color: red;">jQuery not loaded!</p>';
+            }
+        };
+    </script>
+</body>
+</html>

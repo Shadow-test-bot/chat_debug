@@ -1,0 +1,14 @@
+<a href="{% url 'chat_redirect' %}">Back to Chat</a>
+<a href="{% url 'create_group' %}">Create New Group</a>
+<ul>
+  {% for group in groups %}
+    <li>
+      {{ group.name }}
+      {% if request.user in group.members.all %}
+        - <a href="{% url 'group_chat' group.id %}">Enter Chat</a>
+      {% else %}
+        - <a href="{% url 'join_group' group.id %}">Join</a>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>

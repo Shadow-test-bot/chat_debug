@@ -1,0 +1,90 @@
+<h2>Group: {{ group.name }}</h2>
+<div id="chat-log" style="border:1px solid #ccc; padding:10px; height: 300px; overflow-y: scroll;">
+    {% for msg in messages %}
+        <p><strong>{{ msg.sender.username }}:</strong> {{ msg.content }}
+           {% if msg.attachment %}
+               <br>
+               {% if msg.attachment.url|slice:"-4:" in ".jpg.jpeg.png.gif" %}
+                   <img src="{{ msg.attachment.url }}" alt="attachment" style="max-width: 200px; max-height: 200px;">
+               {% else %}
+                   <a href="{{ msg.attachment.url }}" target="_blank">Download Attachment</a>
+               {% endif %}
+           {% endif %}
+       </p>
+    {% endfor %}
+</div>
+
+<form id="chat-form">
+   <input type="text" id="chat-message-input" placeholder="Type a message..." />
+   <input type="file" id="chat-file-input" />
+   <button type="submit">Send</button>
+</form>
+<a href="{% url 'group_list' %}">← Back to groups</a>
+
+<script>
+    const groupId = {{ group.id }};
+    const chatLog = document.getElementById('chat-log');
+    const chatForm = document.getElementById('chat-form');
+    const chatMessageInput = document.getElementById('chat-message-input');
+
+    const chatSocket = new WebSocket(
+        'ws://'
+        + window.location.host
+        + '/ws/group_chat/'
+        + groupId
+        + '/'
+    );
+
+    chatSocket.onmessage = function(e) {
+       const data = JSON.parse(e.data);
+       let messageHtml = '<p><strong>' + data.sender + ':</strong> ';
+       if (data.message) {
+           messageHtml += data.message;
+       }
+       if (data.attachment) {
+           const extension = data.attachment.split('.').pop().toLowerCase();
+           if (['jpg', 'jpeg', 'png', 'gif'].includes(extension)) {
+               messageHtml += '<br><img src="' + data.attachment + '" alt="attachment" style="max-width: 200px; max-height: 200px;">';
+           } else {
+               messageHtml += '<br><a href="' + data.attachment + '" target="_blank">Download Attachment</a>';
+           }
+       }
+       messageHtml += '</p>';
+       chatLog.innerHTML += messageHtml;
+       chatLog.scrollTop = chatLog.scrollHeight;
+   };
+
+    chatSocket.onclose = function(e) {
+        console.error('Chat socket closed unexpectedly');
+    };
+
+    chatForm.addEventListener('submit', function(e) {
+       e.preventDefault();
+       const message = chatMessageInput.value;
+       const fileInput = document.getElementById('chat-file-input');
+       const file = fileInput.files[0];
+
+       const payload = {
+           'message': message,
+           'attachment': null
+       };
+
+       if (file) {
+           const reader = new FileReader();
+           reader.onload = function(event) {
+               const fileData = event.target.result.split(',')[1];
+               payload.attachment = {
+                   'name': file.name,
+                   'data': fileData
+               };
+               chatSocket.send(JSON.stringify(payload));
+           };
+           reader.readAsDataURL(file);
+       } else {
+           chatSocket.send(JSON.stringify(payload));
+       }
+
+       chatMessageInput.value = '';
+       fileInput.value = '';
+   });
+</script>
